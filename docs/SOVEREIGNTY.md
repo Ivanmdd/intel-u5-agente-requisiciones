@@ -24,12 +24,14 @@ No se declara "100 % privado". Ver conteo de componentes abajo.
 | 7 | Política | Sí | `policy.json` |
 | 8 | Formulario | Sí | Loopback |
 | 9 | Generación de SBOM | Sí | Local |
-| 10 | Descarga inicial del modelo | **No** | Hugging Face, una sola vez |
-| 11 | Instalación de paquetes | **No** | PyPI, una sola vez |
-| 12 | Entrenamiento del modelo | **No** | Qwen, externo |
-| 13 | Licencia del modelo | **No** | Apache 2.0, externa |
+| 10 | Compuerta de aprobación humana | Sí | Operador local; `require_human_approval` en `policy.json` |
+| 11 | Descarga inicial del modelo | **No** | Hugging Face, una sola vez |
+| 12 | Instalación de paquetes | **No** | PyPI, una sola vez |
+| 13 | Entrenamiento del modelo | **No** | Qwen, externo (licencia Apache 2.0, documentada en el SBOM) |
 
-**Resultado: 10 de 13 componentes son locales.**
+**Resultado: 10 de 13 componentes son locales** (10 «Sí» y 3 «No»). La licencia
+Apache 2.0 del modelo es una condición legal externa, no un componente del sistema;
+se documenta en el SBOM y en el frente de Modelos.
 
 ## 3. Soberanía en cuatro frentes
 
@@ -88,9 +90,11 @@ sin cerrar las condiciones de abajo.
 
 La decisión se basa en evidencia, no en confianza:
 
-1. Bitácora de auditoría con 6 tipos de evento, solo de añadir.
+1. Bitácora de auditoría con 8 tipos de evento documentados, solo de añadir.
 2. SBOM con versiones fijadas.
-3. Prueba sin red reproducida con el mismo caso.
+3. Prueba sin red: se reproduce en la Toma 3 con el mismo caso (apagar Wi-Fi y
+   repetir la inferencia). El backend OpenVINO carga el modelo desde disco y no usa
+   la red.
 4. Prueba de exposición de red (`netstat`).
 5. Tabla de 10 casos antes/después del validador.
 
