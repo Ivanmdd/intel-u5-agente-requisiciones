@@ -74,10 +74,10 @@ respuesta limpia.
 | — torre de visión (3 archivos) | 319 MB |
 | — modelo MTP (no usado) | 71 MB |
 | — tokenizadores | 13 MB |
-| **RAM pico del proceso completo** | **5 493 MB** |
+| **RAM pico del proceso completo** | **≈5.5 GB** (5 493–5 514 MB) |
 | RAM disponible | 31.9 GB |
 
-La estimación inicial era de ~3 GB; la medición real fue de 5.4 GB. La diferencia
+La estimación inicial era de ~3 GB; la medición real fue de ~5.5 GB. La diferencia
 proviene de las copias de trabajo del runtime OpenVINO y de los buffers de inferencia,
 que no son parte del peso en disco. Cabe con holgura: **no se requiere la opción en la
 nube**.
@@ -104,13 +104,20 @@ requiere `optimum-intel`, `nncf` y torch (~2 GB extra).
 
 | Métrica | Valor |
 |---|---|
-| Carga del modelo | 6.99 s |
-| TTFT (prefill de 353 tokens) | 23.3 s |
-| TPOT (por token generado) | 177.5 ms |
-| Generación sostenida | **5.60 tok/s** |
-| Requisición limpia (REQ-0042) | **54.2 s** · 172 tokens |
+| Carga del modelo | 7.0 s |
+| TTFT (prefill de 353 tokens) | 23.3–24.8 s |
+| TPOT (por token generado) | 175–178 ms |
+| Generación sostenida | **5.6–5.7 tok/s** en corridas limpias; 3.5 tok/s con el equipo ocupado |
+| Requisición limpia (REQ-0042) | **54.2 s** · 172 tokens (53–76 s según la carga del equipo) |
 | Requisición ambigua (REQ-0043) | **38.4 s** · 99 tokens |
-| RAM pico | 5 493 MB |
+| RAM pico | **≈5.5 GB** (5 493–5 514 MB en tres mediciones) |
+
+**Variabilidad observada (17 dic 2026):** REQ-0042 (172 tokens) tardó 54.7 s en una
+corrida limpia y 116.9 s en la primera corrida tras varios días; el texto de demo
+REQ-1000 (171 tokens) tardó 75.9 s con el navegador abierto. La latencia depende de la
+carga del equipo: sin NPU, la CPU se comparte con el sistema operativo y el navegador.
+Las cifras de esta tabla son de corridas limpias; la variabilidad se declara como
+limitación.
 
 ### Línea base (Ollama, GGUF Q4_K_M, CPU)
 
@@ -124,7 +131,8 @@ requiere `optimum-intel`, `nncf` y torch (~2 GB extra).
 **Decisión de diseño:** razonamiento apagado y tope de 320 tokens de salida. Sin eso,
 una sola interacción consume los 8 minutos del video.
 
-Presupuesto por requisición: ~23 s de prefill + ~30 s de generación ≈ **54 s**.
+Presupuesto por requisición: ~23 s de prefill + ~30 s de generación ≈ **54 s** en
+condiciones limpias; hasta ~76 s con el equipo ocupado.
 
 ## 7. Hipótesis y resultado
 
@@ -135,8 +143,8 @@ latencia será igual o mejor y la huella de memoria será comparable o menor.*
 
 | Comparación | GGUF (Ollama) | OpenVINO | Diferencia |
 |---|---|---|---|
-| Generación | 7.39 tok/s | 5.60 tok/s | OpenVINO 24 % más lento |
-| Extremo a extremo (misma solicitud) | 33.6 s | 54.2 s | OpenVINO 61 % más lento |
+| Generación | 7.39 tok/s | 5.6–5.7 tok/s | OpenVINO ~24 % más lento |
+| Extremo a extremo (misma solicitud) | 33.6 s | 54.2 s (53–76 s) | OpenVINO ~61 % más lento |
 
 **Por qué:** el IR es multimodal. Cada llamada de texto atraviesa además el modelo de
 embeddings de texto (607 MB) y el runtime reserva las copias de trabajo de la torre de
@@ -148,7 +156,7 @@ velocidad, sino control del pipeline. OpenVINO permite documentar precisión, co
 y dispositivo, no requiere un servicio extra escuchando en un puerto y produce salida
 determinista (`do_sample = False`, JSON idéntico en tres corridas consecutivas).
 
-**La latencia se declara como limitación, no se oculta:** 54 s por requisición sirve
+**La latencia se declara como limitación, no se oculta:** 54–76 s por requisición sirve
 para el volumen real del laboratorio (unas 20 requisiciones al día), pero no para un
 flujo interactivo en tiempo real.
 
@@ -159,15 +167,27 @@ flujo interactivo en tiempo real.
 - TTFT de 23 s: el prefill es el componente más caro; acortar el prompt ayuda más que
   acortar la respuesta.
 - Primera carga de 7 s: el modelo debe precargarse antes de la demostración.
-- 5.4 GB de RAM en uso: deja margen amplio, pero impide correr dos instancias cómodas.
+- 5.5 GB de RAM en uso: deja margen amplio, pero impide correr dos instancias cómodas.
+- Latencia variable (53–76 s, con picos de hasta 117 s): depende de la carga del equipo.
 
-## 9. Qué se pierde al comprimir y cómo se comprueba
+## 9. Qué se pierde al comprimir y qué se comprobó
 
 INT4 reduce cada peso de 16 a 4 bits: se pierde resolución numérica y eso puede afectar
-campos con formato estricto. La comprobación se hace con los 10 casos de
-`agente/evaluar.py` y con la comparación de la misma requisición en ambos formatos.
+campos con formato estricto. Lo que se comprobó:
 
-Observación empírica: en las tres corridas con `do_sample = False` la salida fue
-**idéntica**, incluida la clasificación de un reactivo como `unidad: "unidad"` en lugar
-de `250 mg`. Es decir, la compresión no introdujo variabilidad; el error de extracción
-vino del modelo, no del INT4. Ese caso concreto es material para la sección 4.
+- Con decodificación greedy (`do_sample = False`) la salida fue **idéntica** en tres
+  corridas consecutivas de la misma requisición.
+- La misma requisición (REQ-0042) dio veredicto **APTO** en GGUF Q4_K_M (Ollama) y en
+  IR INT4 (OpenVINO).
+- Los 10 casos de `agente/evaluar.py` prueban el validador determinista con datos fijos
+  (con y sin compuerta); **no** prueban la cuantización.
+
+**No se comprobó:** la comparación contra el modelo sin cuantizar (BF16). Esa prueba no
+se realizó y queda declarada como limitación.
+
+Observación empírica: en la variante sin acentos de la solicitud (REQ-0042), el estándar
+de tetraciclina salió con `unidad: "unidad"` en lugar de `250 mg`, igual en las tres
+corridas. Es decir, el error es determinista y la compresión no introdujo variabilidad;
+si se debe al modelo o a la cuantización no se puede separar sin la corrida en BF16 que
+no se hizo. Con el texto acentuado de la demo (REQ-1000) la extracción fue `1 · 250 mg`,
+correcta. Ese contraste es material para la sección 4.

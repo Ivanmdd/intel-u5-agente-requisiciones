@@ -32,9 +32,13 @@ Todo el procesamiento ocurre en el equipo. La captura es un formulario que escuc
 ```powershell
 git clone https://github.com/Ivanmdd/intel-u5-agente-requisiciones.git
 cd intel-u5-agente-requisiciones
-python -m venv .venv
+py -3.13 -m venv .venv
 .venv\Scripts\activate
 ```
+
+En Linux o macOS, el equivalente es `python3.13 -m venv .venv`. Si `python` de tu
+sistema es 3.15, `python -m venv .venv` **no sirve** para OpenVINO: falla al instalar
+`openvino-genai` porque no hay rueda para esa versión.
 
 No hay nada más que instalar para probar el pipeline completo con Ollama.
 
@@ -71,6 +75,13 @@ Salidas:
 ```powershell
 pip install -r requirements-openvino.txt
 hf download OpenVINO/Qwen3.5-4B-int4-ov --local-dir models/Qwen3.5-4B-int4-ov
+```
+
+El agente busca el modelo en `models/Qwen3.5-4B-int4-ov` dentro de la raíz del
+repositorio. Si ya lo tienes en otro lado, enlázalo en lugar de copiarlo:
+
+```powershell
+New-Item -ItemType Junction -Path models -Target "RUTA\AL\models"
 ```
 
 Si prefieres convertirlo tú mismo, para que quede el comando reproducible en la
@@ -157,11 +168,15 @@ contener datos o binarios grandes. Ver `.gitignore`.
 | Métrica | Valor |
 |---|---|
 | Carga del modelo | 7.0 s |
-| TTFT (prefill 353 tokens) | 23.3 s |
-| Generación sostenida | 5.60 tok/s |
-| Requisición limpia | 54.2 s · 172 tokens |
-| RAM pico del proceso | 5 493 MB |
+| TTFT (prefill 353 tokens) | 23.3–24.8 s |
+| Generación sostenida | 5.6–5.7 tok/s (3.5 tok/s con el equipo ocupado) |
+| Requisición limpia | 54.2 s · 172 tokens (53–76 s según la carga del equipo) |
+| RAM pico del proceso | ≈5.5 GB (5 493–5 514 MB) |
 | Salida | idéntica en 3 corridas (`do_sample=False`) |
+
+La latencia varía con la carga del equipo: 54.7 s en corrida limpia, 75.9 s con el
+navegador abierto y 116.9 s en la primera corrida tras varios días. Ver
+`docs/HARDWARE_PLAN.md` §6.
 
 ### Línea base — Ollama `qwen3.5:4b`, GGUF Q4_K_M, CPU
 

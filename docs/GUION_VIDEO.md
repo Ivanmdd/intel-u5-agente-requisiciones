@@ -1,6 +1,6 @@
 # Guion y plan de grabación — Proyecto U5
 
-> Duración objetivo del video final: **7:15** (se califica hasta el minuto 8).
+> Duración objetivo del video final: **7:35** (se califica hasta el minuto 8).
 > Orden de las secciones en el video: 1 → 2 → 3 → 4 → 5 (lo exige la rúbrica).
 > **Orden de grabación: distinto.** Lo dictan las dependencias técnicas, no la rúbrica.
 
@@ -35,7 +35,7 @@ De ahí salen tres restricciones duras:
 | — | **Preparación** (no se graba) | 2–4 h | — |
 | Toma 1 | Sección 1 | ~1:00 | Sí, libre |
 | Toma 2 | Sección 2 | ~3:00 | Sí, libre |
-| — | **Publicar repositorio** (no se graba) | 20 min | — |
+| — | Repositorio ya publicado y verificado | hecho | — |
 | Toma 3 | **Secciones 3 + 4** | ~4:00 | **Ninguno** |
 | Toma 4 | Sección 5 | ~2:30 | Sí, libre |
 | — | Edición al orden 1-2-3-4-5 | 1–2 h | — |
@@ -72,7 +72,7 @@ Anota:
 - hash del `.bin` (`Get-FileHash models\Qwen3.5-4B-int4-ov\*.bin -Algorithm SHA256`)
 - latencia real con `--backend openvino` en una requisición de prueba
 
-Esos tres datos llenan los `[VERIFICAR]` de `docs/HARDWARE_PLAN.md`.
+Estos datos ya están registrados en `docs/HARDWARE_PLAN.md`.
 
 ### 2.3 Calentamiento de la caché de pip
 
@@ -81,11 +81,11 @@ segunda instalación sale de caché en ~30–60 s en lugar de varios minutos.
 
 ### 2.4 Documentos que deben estar cerrados
 
-- [ ] `docs/HARDWARE_PLAN.md` sin `[VERIFICAR]`
-- [ ] `docs/SOVEREIGNTY.md` con tu nombre, rol y condiciones de liberación
-- [ ] `README.md` con la URL del repositorio
-- [ ] `docs/sbom.json` regenerado con OpenVINO instalado
-- [ ] Repositorio publicado y verificado con un clon limpio
+- [x] `docs/HARDWARE_PLAN.md` sin `[VERIFICAR]`
+- [x] `docs/SOVEREIGNTY.md` con tu nombre, rol y condiciones de liberación
+- [x] `README.md` con la URL del repositorio
+- [x] `docs/sbom.json` regenerado con OpenVINO instalado
+- [x] Repositorio publicado y verificado con un clon limpio
 
 ### 2.5 Escenario de grabación
 
@@ -142,22 +142,26 @@ conversión → tamaños antes/después → `HARDWARE_PLAN.md`.
 > campos, el validador aplica reglas, y solo con mi aprobación se emite el borrador.
 >
 > Elegí Qwen3.5-4B por su model card: es el modelo más pequeño que completa esta tarea,
-> que es extracción de campos más una justificación de 30 palabras. La precisión es
+> que es extracción de campos más una justificación de máximo 12 palabras. La precisión es
 > **INT4 con compresión NNCF**, group size 128, y el runtime es **OpenVINO GenAI con el
 > modelo incrustado en el proceso**, no servido por OVMS, porque hay un solo consumidor
 > y así no abro ningún puerto adicional.
 >
-> La memoria estimada es de unos 3 GB entre pesos, sobrecarga del runtime y caché KV,
-> contra 32 GB disponibles. Cabe con holgura: **no necesito la opción en la nube**.
+> Mi estimación inicial era de unos 3 GB entre pesos, sobrecarga del runtime y caché.
+> La medición real fue de **5.5 GB** de RAM pico del proceso, contra 32 GB disponibles.
+> Cabe con holgura: **no necesito la opción en la nube**.
 >
 > Este es el comando de conversión con `optimum-cli`, y estos son los tamaños antes y
 > después: de 8.4 gigabytes teóricos en BF16 a **3.33 gigabytes** en disco con INT4.
 > El plan completo está en `HARDWARE_PLAN.md`."
 
 **Análisis crítico:**
-> "Al comprimir a INT4 perdí resolución numérica. Lo comprobé corriendo los mismos 10
-> casos contra el modelo original y contra el comprimido, y comparando campos extraídos
-> correctamente: no hubo degradación atribuible a la compresión.
+> "Al comprimir a INT4 perdí resolución numérica. No comparé contra el modelo sin
+> cuantizar: esa prueba no la hice. Lo que sí verifiqué: con decodificación greedy la
+> salida fue idéntica en tres corridas, y el mismo caso dio veredicto APTO en GGUF y en
+> INT4. El error de extracción que apareció en una de mis pruebas —unidad 'unidad' en vez
+> de '250 mg'— se repitió igual en las tres corridas: es determinista, y si viene del
+> modelo o de la compresión no lo puedo separar sin la corrida en BF16 que no hice.
 >
 > Mi hipótesis era que pasar de GGUF/llama.cpp a IR INT4 en OpenVINO daría latencia igual
 > o mejor sobre CPU. **La hipótesis no se cumplió:** OpenVINO generó a 5.6 tokens por
@@ -173,24 +177,20 @@ conversión → tamaños antes/después → `HARDWARE_PLAN.md`.
 
 ---
 
-## 5. Entre tomas — Publicar el repositorio
+## 5. Entre tomas — Repositorio (ya publicado)
+
+Repositorio público: https://github.com/Ivanmdd/intel-u5-agente-requisiciones
+
+Estado: publicado y verificado con un clon limpio (commit `97db550`, 24 archivos, sin
+`models/`, `.env`, `.venv`, bitácoras ni borradores).
+
+Antes de la Toma 3, verifica que el remoto responde:
 
 ```powershell
-cd "C:\IMD\OpenCode\Intel 5 Actividad"
-git add -A
-git commit -m "Agente local de requisiciones ISO 17025: flujo, politica y evidencias"
-git remote add origin https://github.com/TU_USUARIO/intel-u5-agente-requisiciones.git
-git push -u origin main
+git ls-remote https://github.com/Ivanmdd/intel-u5-agente-requisiciones.git
 ```
 
-Verificación obligatoria antes de seguir:
-
-```powershell
-git ls-files | Select-String -Pattern "^models/|\.env$|\.jsonl$"   # debe salir vacío
-```
-
-Actualiza el `README.md` con la URL, haz commit de ese cambio y empuja. **Sin este paso,
-la Toma 3 no se puede grabar.**
+Pendiente de editar cuando exista el video: la línea `Video:` del `README.md`.
 
 ---
 
@@ -204,27 +204,32 @@ la Toma 3 no se puede grabar.**
 - Terminal en una carpeta temporal
 - Modelo precargado en un ensayo previo (OpenVINO compila en la primera carga)
 
-### 6.1 Arranque desde el README (2:35 – 3:10 del video)
+### 6.1 Arranque desde el README (2:30 – 3:10 del video)
 
 ```powershell
 cd $env:TEMP
-git clone https://github.com/TU_USUARIO/intel-u5-agente-requisiciones.git prueba_demo
+git clone https://github.com/Ivanmdd/intel-u5-agente-requisiciones.git prueba_demo
 cd prueba_demo
+py -3.13 -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements-openvino.txt
 pip show openvino-genai
+New-Item -ItemType Junction -Path models -Target "C:\IMD\OpenCode\Intel 5 Actividad\models"
 python form/app.py
 ```
 
-> "Arranco desde cero siguiendo el README: clono el repositorio público, instalo las
-> dependencias y verifico la versión del runtime. Las dependencias ya estaban en caché,
-> igual que el modelo, que la rúbrica permite descargar antes; aquí muestro los comandos."
+> "Arranco desde cero siguiendo el README: clono el repositorio público, creo el entorno
+> con Python 3.13 —OpenVINO no tiene ruedas para 3.15—, instalo las dependencias desde
+> caché y verifico la versión del runtime. El modelo no está en el repo porque pesa
+> 3.3 GB; la rúbrica permite descargarlo antes, así que lo tengo en disco y lo enlazo
+> con un junction. Medido en ensayo: la instalación desde caché tardó 47 s."
 
 Abre <http://127.0.0.1:8080> y captura una requisición real:
 
 - Solicitante: cualquiera
 - Área: `Laboratorio de Microbiología`
 - Detalle: *"Requiero 2 frascos de agar Mueller-Hinton de 500 g, 4 cajas de puntas de
-  pipeta estériles 100-1000 µL y 1 estándar de referencia de tetracicetina 250 mg.
+  pipeta estériles 100-1000 µL y 1 estándar de referencia de tetraciclina 250 mg.
   Fecha de solicitud: 2026-12-10. Se requieren para el 2026-12-20 porque inicia la
   validación del método."*
 
@@ -243,9 +248,10 @@ python -m agente.main --file inbox/REQ-1000.json --backend openvino
 > La validación es código, no modelo: fechas coherentes, cantidades positivas, campos
 > obligatorios. Si algo falla, el caso no se emite.
 >
-> El veredicto es APTO, y aquí está el borrador emitido. La latencia fue de **54 segundos**
-> para 172 tokens. En el monitor se ve la CPU trabajando y la memoria en torno a
-> **5.4 GB**, que es la huella real del proceso con el modelo cargado."
+> El veredicto es APTO, y aquí está el borrador emitido. La latencia fue de **alrededor
+> de un minuto** para unos 170 tokens: en mis mediciones va de 53 a 76 segundos según la
+> carga del equipo. En el monitor se ve la CPU trabajando y la memoria en torno a
+> **5.5 GB**, que es la huella real del proceso con el modelo cargado."
 
 ### 6.3 Evidencia (4:35 – 6:05) — **sigue la misma toma**
 
@@ -281,9 +287,10 @@ python -m agente.evaluar
 > vez y no exponen datos de requisiciones."
 
 **Análisis crítico:**
-> "La prueba que no hice fue [PENDIENTE: por ejemplo, un ataque de inyección de prompt dentro
-> del campo de detalle]. El riesgo que deja es que un texto malicioso intente alterar la
-> extracción; el validador lo contendría parcialmente, pero no lo sustituye."
+> "La prueba que no hice fue un ataque de inyección de prompt dentro del campo de detalle:
+> no verifiqué qué pasa si la solicitud incluye instrucciones dirigidas al modelo. El
+> riesgo que deja es que ese texto intente alterar la extracción; el validador lo
+> contendría parcialmente, pero no lo sustituye."
 
 ---
 
@@ -329,9 +336,11 @@ python -m agente.evaluar
 | 6:25 – 7:25 | 5. Riesgos y entrega | Toma 4 |
 | 7:25 – 7:35 | Cierre | Insertar |
 
-Presupuesto real de la demo: llenar el formulario (~20 s) + inferencia (~54 s) + narración
-(~55 s) ≈ 2:10. En la sección 4, la segunda inferencia con la red apagada consume otros
-54 s: netstat y Wi-Fi deben narrarse en menos de 35 s en total.
+Presupuesto real de la demo: llenar el formulario (~20 s) + inferencia (53–76 s) +
+narración (~55 s) ≈ 2:10–2:30. En la sección 4, la segunda inferencia con la red apagada
+consume otros 50–76 s: `netstat` y Wi-Fi deben narrarse en menos de 35 s en total.
+Si ambas inferencias tardan ~75 s, el material suma ~45 s: **recorta la narración de la
+sección 2** para no pasar de 8:00.
 
 **Regla de edición:** el archivo de la Toma 3 se corta por delante y por detrás, **nunca
 por dentro**. Si sobra tiempo, recorta la narración de la sección 2, no la demo.
@@ -361,7 +370,7 @@ por dentro**. Si sobra tiempo, recorta la narración de la sección 2, no la dem
 | Riesgo | Plan B |
 |---|---|
 | OpenVINO no arranca en la toma | Detente. No uses Ollama en la sección 3: la sección 2 declara OpenVINO y quedaría incoherente. Regraba |
-| El modelo tarda demasiado en una requisición | Reduce `max_new_tokens` a 192 en `policy.json` (rango permitido) y regraba |
+| El modelo tarda demasiado (>80 s) en una requisición | Cierra el navegador y procesos en segundo plano; repite. Como plan B, usa `inbox/req_ambigua.json` (99 tokens, ~38 s) para la prueba sin red. No bajes `max_new_tokens` de 192: truncaría el JSON (la salida ocupa ~171 tokens) |
 | La salida del modelo no es JSON válido | Ya queda registrado como `extraccion_fallida`. Vuelve a intentarlo en el ensayo; si es recurrente, es un hallazgo honesto para la sección 4 |
 | `netstat` muestra puertos extra | Detén Ollama y cualquier otro servicio antes de la toma |
 | Se te escapa un secreto en pantalla | Ese fragmento no se usa. No hay forma de "arreglarlo" en edición sin que se note |
