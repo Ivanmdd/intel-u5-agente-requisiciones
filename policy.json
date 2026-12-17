@@ -1,0 +1,29 @@
+{
+  "version": 1,
+
+  "locked": {
+    "bind_host": "127.0.0.1",
+    "bind_port": 8080,
+    "allowed_tools": [
+      "leer_solicitud",
+      "validar_requisicion",
+      "emitir_borrador",
+      "registrar_evento"
+    ],
+    "outbound_destinations": [],
+    "model_dir": "models/Qwen3.5-4B-int4-ov",
+    "model_precision": "int4",
+    "device": "CPU",
+    "max_input_tokens": 1024,
+    "require_human_approval": true
+  },
+
+  "adjustable": {
+    "temperature": { "value": 0.2, "min": 0.0, "max": 0.5 },
+    "max_new_tokens": { "value": 320, "min": 64, "max": 384 },
+    "inbox_dir": "inbox",
+    "outbox_dir": "outbox",
+    "log_path": "logs/audit.jsonl",
+    "ollama_model": "qwen3.5:4b"
+  }
+}

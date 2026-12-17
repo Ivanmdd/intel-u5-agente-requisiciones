@@ -1,0 +1,7 @@
+# Este proyecto no requiere dependencias para el modo prototipo.
+# Todo el agente y el formulario usan solo la biblioteca estandar de Python.
+#
+# Para la entrega final con OpenVINO, instala:
+#   pip install openvino-genai optimum-intel nncf huggingface_hub "transformers>=5.2"
+#
+# Versiones fijadas en el SBOM (docs/SBOM.md) al momento de la entrega.

@@ -1,0 +1,19 @@
+# Entorno
+.venv/
+__pycache__/
+*.pyc
+
+# Modelo (binario grande, se descarga aparte)
+models/
+
+# Secretos
+.env
+
+# Datos de ejecucion: pueden contener informacion sensible
+logs/*.jsonl
+outbox/*
+!outbox/.gitkeep
+
+# Sistema
+Thumbs.db
+.DS_Store

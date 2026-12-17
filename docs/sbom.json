@@ -1,0 +1,155 @@
+{
+  "bomFormat": "CycloneDX-simplificado",
+  "specVersion": "1.5 (subconjunto)",
+  "generado": "2026-12-14T13:40:43-06:00",
+  "herramienta": "scripts/sbom.py",
+  "sistema": {
+    "python": "3.13.17",
+    "plataforma": "Windows-11-10.0.26300-SP0",
+    "arquitectura": "AMD64"
+  },
+  "modelo": {
+    "nombre": "Qwen3.5-4B",
+    "ir": "models/Qwen3.5-4B-int4-ov",
+    "precision": "int4",
+    "runtime": "OpenVINO GenAI",
+    "dispositivo": "CPU",
+    "licencia": "Apache-2.0",
+    "archivo_hasheado": "openvino_language_model.bin",
+    "hash_sha256": "57032d8f7c75fa02310d9bde2bcd484c5889e2f12b1dda9856f40c9f10de5476"
+  },
+  "componentes": [
+    {
+      "tipo": "libreria",
+      "nombre": "anyio",
+      "version": "4.16.0",
+      "licencia": "MIT"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "click",
+      "version": "8.5.1",
+      "licencia": "BSD-3-Clause"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "colorama",
+      "version": "0.4.6",
+      "licencia": "NO DECLARADA"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "filelock",
+      "version": "4.6.0",
+      "licencia": "MIT"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "fsspec",
+      "version": "2026.9.0",
+      "licencia": "BSD-3-Clause"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "h11",
+      "version": "0.16.0",
+      "licencia": "MIT"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "hf-xet",
+      "version": "1.8.2",
+      "licencia": "Apache-2.0"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "httpcore2",
+      "version": "2.18.1",
+      "licencia": "BSD-3-Clause"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "httpx2",
+      "version": "2.18.1",
+      "licencia": "BSD-3-Clause"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "huggingface_hub",
+      "version": "2.7.0",
+      "licencia": "Apache-2.0"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "idna",
+      "version": "3.22",
+      "licencia": "BSD-3-Clause"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "numpy",
+      "version": "2.5.5",
+      "licencia": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "openvino",
+      "version": "2026.5.1",
+      "licencia": "Apache-2.0"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "openvino-genai",
+      "version": "2026.5.1.0",
+      "licencia": "Apache License"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "openvino-telemetry",
+      "version": "2026.5.1",
+      "licencia": "OSI Approved :: Apache Software License"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "openvino-tokenizers",
+      "version": "2026.5.1.0",
+      "licencia": "Apache-2.0"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "packaging",
+      "version": "26.4",
+      "licencia": "Apache-2.0 OR BSD-2-Clause"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "pip",
+      "version": "26.3.1",
+      "licencia": "MIT"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "PyYAML",
+      "version": "6.0.4",
+      "licencia": "MIT"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "tqdm",
+      "version": "4.70.1",
+      "licencia": "MPL-2.0 AND MIT"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "truststore",
+      "version": "0.10.5",
+      "licencia": "MIT"
+    },
+    {
+      "tipo": "libreria",
+      "nombre": "typing_extensions",
+      "version": "4.16.0",
+      "licencia": "PSF-2.0"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Normaliza finales de linea para que el repositorio sea igual en Windows y Linux
+* text=auto
+
+*.py   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.txt  text eol=lf
+*.ps1  text eol=crlf
+*.bat  text eol=crlf
