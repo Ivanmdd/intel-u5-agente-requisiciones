@@ -60,16 +60,25 @@ main { max-width: 780px; margin: 0 auto; background: #fff; padding: 32px 36px;
 h1 { font-size: 28px; margin: 0 0 4px; }
 p.sub { color: #56636f; margin: 0 0 28px; font-size: 17px; }
 label { display: block; font-weight: 600; margin: 20px 0 6px; }
-input, textarea {
+input, select, textarea {
   width: 100%; padding: 12px 14px; font-size: 19px; font-family: inherit;
   border: 1px solid #c3ccd6; border-radius: 6px; background: #fff;
 }
-textarea { min-height: 190px; resize: vertical; }
-button {
+select { cursor: pointer; }
+textarea { min-height: 170px; resize: vertical; }
+button[type="submit"] {
   margin-top: 26px; padding: 14px 28px; font-size: 20px; font-weight: 600;
   color: #fff; background: #0b6bcb; border: 0; border-radius: 6px; cursor: pointer;
 }
-button:hover { background: #095ab0; }
+button[type="submit"]:hover { background: #095ab0; }
+.rapida { display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+          background: #eef4fb; border: 1px solid #c9d9ec; border-radius: 8px;
+          padding: 12px 14px; margin: 0 0 6px; }
+.rapida .titulo { width: 100%; font-size: 14px; font-weight: 600; color: #56636f; }
+.rapida button { margin: 0; padding: 9px 14px; font-size: 15px; font-weight: 600;
+                 color: #0b4f96; background: #fff; border: 1px solid #7ea9d8;
+                 border-radius: 999px; cursor: pointer; }
+.rapida button:hover { background: #dceafb; }
 .dato { background: #eef4fb; border-left: 5px solid #0b6bcb;
         padding: 14px 18px; margin: 18px 0; border-radius: 4px; }
 code { background: #eef1f4; padding: 2px 6px; border-radius: 4px; font-size: 18px; }
@@ -85,17 +94,89 @@ def pagina(titulo: str, cuerpo: str) -> bytes:
     ).encode("utf-8")
 
 
-FORMULARIO = """
+SOLICITANTES = [
+    "Lucía Ortega (dato sintético)",
+    "Diego Salas (dato sintético)",
+    "Elena Vargas (dato sintético)",
+]
+AREAS = [
+    "Laboratorio de Microbiología",
+    "Laboratorio de Química Analítica",
+    "Almacén de Reactivos",
+]
+# Plantillas de captura rapida: datos sinteticos, claramente etiquetados en la pagina.
+PLANTILLAS = {
+    "microbiologia": {
+        "titulo": "Reactivos de microbiologia",
+        "solicitante": SOLICITANTES[0],
+        "area": AREAS[0],
+        "detalle": (
+            "Requiero 2 frascos de agar Mueller-Hinton de 500 g, 4 cajas de puntas de "
+            "pipeta estériles 100-1000 µL y 1 estándar de referencia de tetraciclina "
+            "250 mg. Fecha de solicitud: 2026-12-10. Se requieren para el 2026-12-20 "
+            "porque inicia la validación del método."
+        ),
+    },
+    "sin_red": {
+        "titulo": "Segunda requisicion (prueba sin red)",
+        "solicitante": SOLICITANTES[1],
+        "area": AREAS[0],
+        "detalle": (
+            "Requiero 1 caja de guantes de nitrilo talla M, 2 frascos de alcohol "
+            "isopropílico de 500 mL y 1 caja de puntas de pipeta estériles de 200 µL. "
+            "Fecha de solicitud: 2026-12-11. Se requieren para el 2026-12-18 porque "
+            "inicia la validación del método."
+        ),
+    },
+}
+
+
+def _opciones_select(valores: list[str]) -> str:
+    return "".join(
+        f'<option value="{html.escape(v, quote=True)}">{html.escape(v)}</option>'
+        for v in valores
+    )
+
+
+def _formulario() -> str:
+    opciones_solicitante = _opciones_select(SOLICITANTES)
+    opciones_area = _opciones_select(AREAS)
+    opciones_plantilla = "".join(
+        f'<option value="{clave}">{html.escape(datos["titulo"])}</option>'
+        for clave, datos in PLANTILLAS.items()
+    )
+    plantillas_js = json.dumps(
+        {clave: {"solicitante": d["solicitante"], "area": d["area"], "detalle": d["detalle"]}
+         for clave, d in PLANTILLAS.items()},
+        ensure_ascii=False,
+    )
+    plantilla = """
 <h1>Requisicion de reactivos</h1>
 <p class="sub">Laboratorio ISO 17025 &middot; Paso 6 del VSM &middot; captura local en 127.0.0.1</p>
+<div class="rapida" role="group" aria-label="Carga rapida con datos sinteticos">
+  <span class="titulo">CARGA RAPIDA &middot; OPCIONES CON DATOS SINTETICOS</span>
+  <button type="button" data-escenario="microbiologia">Escenario 1 &middot; Microbiologia</button>
+  <button type="button" data-escenario="sin_red">Escenario 2 &middot; Prueba sin red</button>
+</div>
 <form method="post" action="/requisicion">
   <label for="solicitante">Solicitante</label>
-  <input id="solicitante" name="solicitante" required maxlength="120"
-         placeholder="Nombre y apellido">
+  <select id="solicitante" name="solicitante" required>
+    <option value="" disabled selected>Elige una opcion</option>
+    __OPCIONES_SOLICITANTE__
+  </select>
 
   <label for="area">Area</label>
-  <input id="area" name="area" required maxlength="120"
-         placeholder="Laboratorio de Microbiologia">
+  <select id="area" name="area" required>
+    <option value="" disabled selected>Elige una opcion</option>
+    __OPCIONES_AREA__
+  </select>
+
+  <label for="plantilla">Plantilla de detalle (datos sinteticos)</label>
+  <select id="plantilla">
+    <option value="">Elige una plantilla o escribe abajo</option>
+    __OPCIONES_PLANTILLA__
+    <option value="personalizada">Personalizada (vacia el detalle)</option>
+  </select>
 
   <label for="detalle">Detalle de la requisicion</label>
   <textarea id="detalle" name="detalle" required maxlength="2000"
@@ -103,7 +184,57 @@ FORMULARIO = """
 
   <button type="submit">Enviar requisicion</button>
 </form>
+<script>
+(function () {
+  var PLANTILLAS = __PLANTILLAS_JS__;
+  var selSol = document.getElementById('solicitante');
+  var selArea = document.getElementById('area');
+  var selPlantilla = document.getElementById('plantilla');
+  var detalle = document.getElementById('detalle');
+
+  function cargarPlantilla(clave) {
+    var p = PLANTILLAS[clave];
+    if (!p) { detalle.value = ''; return; }
+    selSol.value = p.solicitante;
+    selArea.value = p.area;
+    selPlantilla.value = clave;
+    detalle.value = p.detalle;
+  }
+
+  document.querySelectorAll('[data-escenario]').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      cargarPlantilla(boton.getAttribute('data-escenario'));
+    });
+  });
+
+  selPlantilla.addEventListener('change', function () {
+    if (selPlantilla.value === 'personalizada') {
+      detalle.value = '';
+      selPlantilla.value = 'personalizada';
+      detalle.focus();
+    } else if (selPlantilla.value) {
+      cargarPlantilla(selPlantilla.value);
+    }
+  });
+
+  detalle.addEventListener('input', function () {
+    var actual = PLANTILLAS[selPlantilla.value];
+    if (actual && actual.detalle !== detalle.value) {
+      selPlantilla.value = 'personalizada';
+    }
+  });
+})();
+</script>
 """
+    return (
+        plantilla.replace("__OPCIONES_SOLICITANTE__", opciones_solicitante)
+        .replace("__OPCIONES_AREA__", opciones_area)
+        .replace("__OPCIONES_PLANTILLA__", opciones_plantilla)
+        .replace("__PLANTILLAS_JS__", plantillas_js)
+    )
+
+
+FORMULARIO = _formulario()
 
 
 class Manejador(BaseHTTPRequestHandler):
