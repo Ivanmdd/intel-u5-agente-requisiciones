@@ -5,7 +5,10 @@ cada envio como un archivo JSON en inbox/. No usa la red para nada mas.
 
 Uso:
     python form/app.py
-    -> http://127.0.0.1:8080
+    -> http://127.0.0.1:8080 (abre el navegador ~2 s despues de iniciar)
+
+    python form/app.py --sin-navegador
+    -> inicia el servidor sin abrir el navegador (util para pruebas)
 """
 
 from __future__ import annotations
@@ -13,7 +16,10 @@ from __future__ import annotations
 import html
 import json
 import re
+import subprocess
 import sys
+import threading
+import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -321,18 +327,45 @@ class Manejador(BaseHTTPRequestHandler):
         sys.stderr.write(f"[form] {self.address_string()} {formato % args}\n")
 
 
+def abrir_navegador(url: str, espera: float = 2.0) -> None:
+    """Abre la URL en el navegador predeterminado despues de `espera` segundos.
+
+    Se ejecuta en un hilo daemon para no bloquear el servidor. Si el servidor
+    no llega a arrancar (por ejemplo, puerto ocupado), el temporizador ni
+    siquiera se crea.
+    """
+    def _abrir() -> None:
+        try:
+            if webbrowser.open(url, new=2):
+                return
+        except Exception:
+            pass
+        try:
+            subprocess.Popen(["cmd", "/c", "start", "", url], close_fds=True)
+        except Exception:
+            pass
+
+    temporizador = threading.Timer(espera, _abrir)
+    temporizador.daemon = True
+    temporizador.start()
+
+
 def main() -> int:
     if HOST != "127.0.0.1":
         print("La politica exige 127.0.0.1; el formulario no arranca.")
         return 3
 
     servidor = ThreadingHTTPServer((HOST, PUERTO), Manejador)
+    url = f"http://{HOST}:{PUERTO}"
     print("=" * 60)
     print("FORMULARIO LOCAL DE REQUISICIONES")
-    print(f"Escuchando en http://{HOST}:{PUERTO}  (solo loopback)")
+    print(f"Escuchando en {url}  (solo loopback)")
     print(f"Inbox: {INBOX}")
     print("Ctrl+C para detener.")
     print("=" * 60)
+    if "--sin-navegador" not in sys.argv[1:]:
+        print(f"Abriendo el navegador en {url} (2 s despues de iniciar)...")
+        abrir_navegador(url, 2.0)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
